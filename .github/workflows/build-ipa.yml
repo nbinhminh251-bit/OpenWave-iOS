@@ -1,1 +1,51 @@
+name: Build OpenWave Unsigned IPA
 
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract OpenWave source archive
+        run: unzip -oq OpenWave-iOS.zip -x ".github/*" -d .
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release app
+        run: |
+          xcodebuild \
+            -project OpenWave.xcodeproj \
+            -scheme OpenWave \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package clean unsigned IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/OpenWave.app"
+          rm -rf "$APP_PATH/_CodeSignature"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry OpenWave-unsigned.ipa Payload
+
+      - name: Upload Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenWave-unsigned-ipa
+          path: OpenWave-unsigned.ipa
+          retention-days: 30
