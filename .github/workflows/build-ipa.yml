@@ -12,8 +12,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract OpenWave source archive
-        run: unzip -oq OpenWave-iOS.zip -x ".github/*" -d .
+      - name: Generate OpenWave source files
+        run: python3 setup_openwave.txt
 
       - name: Install XcodeGen
         run: brew install xcodegen
